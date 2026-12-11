@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { request } from "./api";
-import Cards from "./Cards";
-import CardSetup from "./CardSetup";
-import Shops from "./Shops";
+import { request } from "./api/client";
+import Cards from "./pages/Cards";
+import CardSetup from "./pages/CardSetup";
+import Shops from "./pages/Shops";
+import Login from "./pages/Login";
 import "./style.css";
 
 function App() {
+  const running = useRef(false);
   const [auth, setAuth] = useState(null),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
@@ -16,22 +18,32 @@ function App() {
   useEffect(() => {
     const out = () => setAuth(false);
     window.addEventListener("signedout", out);
+    const refreshRestoredPage = (event) => {
+      if (event.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", refreshRestoredPage);
     request("/session")
       .then(() => setAuth(true))
       .catch((error) => {
         setAuth(false);
         if (error.message !== "Sign in to continue.") setMessage(error.message);
       });
-    return () => window.removeEventListener("signedout", out);
+    return () => {
+      window.removeEventListener("signedout", out);
+      window.removeEventListener("pageshow", refreshRestoredPage);
+    };
   }, []);
-  async function run(action) {
+  async function run(action, onError = setMessage) {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     setMessage("");
     try {
       await action();
     } catch (error) {
-      setMessage(error.message);
+      onError(error.message);
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
@@ -78,36 +90,11 @@ function App() {
         {auth === null ? (
           <p>Loading…</p>
         ) : !auth ? (
-          <section className="login">
-            <div className="eyebrow">Agency workspace</div>
-            <h1>Adverse Card Manager</h1>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const password = new FormData(e.currentTarget).get("password");
-                run(async () => {
-                  await request("/login", "POST", { password });
-                  setAuth(true);
-                });
-              }}
-            >
-              <label>
-                Admin password
-                <input
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                  autoFocus
-                />
-              </label>
-              <button disabled={busy}>Sign in</button>
-            </form>
-          </section>
+          <Login run={run} busy={busy} onLogin={() => setAuth(true)} />
         ) : shopScreen ? (
-          <Shops {...props} />
+          <Shops key={id || "directory"} {...props} />
         ) : id ? (
-          <CardSetup {...props} />
+          <CardSetup key={id} {...props} />
         ) : (
           <Cards {...props} />
         )}

@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { request } from "./api";
-import ShopForm from "./ShopForm";
+import React, { useEffect, useRef, useState } from "react";
+import { request } from "../api/client";
+import ShopForm from "../components/ShopForm";
 export default function CardSetup({ id, run, busy, notify }) {
   const path = "/cards/" + encodeURIComponent(id);
   const [card, setCard] = useState(),
     [shops, setShops] = useState([]),
     [choice, choose] = useState(""),
     [adding, add] = useState(false);
+  const pendingShopId = useRef(null);
   useEffect(() => {
     run(async () => {
       const [item, list] = await Promise.all([
@@ -22,11 +23,11 @@ export default function CardSetup({ id, run, busy, notify }) {
   const confirmChange = () =>
     card.status !== "Active" ||
     confirm("Change the destination of this active printed card?");
-  async function update(changes) {
+  async function update(changes, message = "Card updated.") {
     const saved = await request(path, "PATCH", changes);
     setCard(saved);
     choose(saved.shop?._id || "");
-    notify("Card updated.");
+    notify(message);
   }
   return (
     <>
@@ -35,12 +36,13 @@ export default function CardSetup({ id, run, busy, notify }) {
       </a>
       <div className="eyebrow">Card setup</div>
       <div className="sectionhead">
-        <h1>{id}</h1>
+        <h1>{card.number}</h1>
         <em data-status={card.status}>{card.status}</em>
       </div>
       {card.createdAt && (
         <p>Card created <time dateTime={card.createdAt}>{new Date(card.createdAt).toLocaleString()}</time></p>
       )}
+      {card.updatedAt && <p>Card updated {new Date(card.updatedAt).toLocaleString()}</p>}
       <section>
         <h2>Shop assignment</h2>
         {card.shop && (
@@ -49,6 +51,7 @@ export default function CardSetup({ id, run, busy, notify }) {
             <br />
             {card.shop.address}
             <br />
+            {card.shop.updatedAt && <>Shop updated {new Date(card.shop.updatedAt).toLocaleString()}<br /></>}
             Google review link: <a href={card.shop.reviewUrl}>{card.shop.reviewUrl}</a>
             <br />
             <a href={"/admin/shops/" + card.shop._id}>Edit shop details and review link</a>
@@ -57,12 +60,14 @@ export default function CardSetup({ id, run, busy, notify }) {
         <div className="actions">
           <button
             className={!adding ? "" : "secondary"}
-            onClick={() => add(false)}
+            disabled={busy}
+            onClick={() => { pendingShopId.current = null; add(false); }}
           >
             Select existing shop
           </button>
           <button
             className={adding ? "" : "secondary"}
+            disabled={busy}
             onClick={() => add(true)}
           >
             Add new shop
@@ -72,24 +77,18 @@ export default function CardSetup({ id, run, busy, notify }) {
           <ShopForm
             busy={busy}
             label="Save shop and assign"
-            onSave={(fields) =>
+            onSave={(fields, showError) =>
               run(async () => {
                 if (!confirmChange()) return;
-                const shop = await request("/shops", "POST", fields);
-                setShops((prev) => [shop, ...prev]);
-                choose(shop._id);
+                const shop = pendingShopId.current
+                  ? await request("/shops/" + pendingShopId.current, "PUT", fields)
+                  : await request("/shops", "POST", fields);
+                pendingShopId.current = shop._id;
+                setShops((prev) => [shop, ...prev.filter(s => s._id !== shop._id)]);
+                await update({ shop: shop._id }, shop.name + " saved and assigned to " + card.number + ".");
+                pendingShopId.current = null;
                 add(false);
-                try {
-                  await update({ shop: shop._id });
-                } catch (error) {
-                  throw new Error(
-                    "Shop saved as " +
-                      shop._id +
-                      ". Retry with Save assignment. " +
-                      error.message,
-                  );
-                }
-              })
+              }, showError)
             }
           />
         ) : (
@@ -162,9 +161,8 @@ export default function CardSetup({ id, run, busy, notify }) {
             onClick={() => {
               if (
                 confirm(
-                  "Delete " +
-                    id +
-                    "? This permanently stops its printed URL from working.",
+                  "Permanently delete " + card.number +
+                    "? Its number can be reused. Previously printed QR codes with this number will then open the new assignment.",
                 )
               )
                 run(async () => {
@@ -173,7 +171,7 @@ export default function CardSetup({ id, run, busy, notify }) {
                 });
             }}
           >
-            Delete card
+            Delete permanently
           </button>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { request, download } from "./api";
+import { request, download } from "../api/client";
 export default function Cards({ run, busy, notify }) {
   const [cards, setCards] = useState([]),
     [selected, select] = useState([]),
@@ -14,7 +14,7 @@ export default function Cards({ run, busy, notify }) {
     );
   }
   const visible = cards.filter((card) =>
-    card._id.includes(query.trim().toUpperCase()),
+    card.number.includes(query.trim().toUpperCase()),
   );
   return (
     <>
@@ -26,10 +26,10 @@ export default function Cards({ run, busy, notify }) {
             e.preventDefault();
             const count = Number(new FormData(e.currentTarget).get("count"));
             run(async () => {
-              const ids = await request("/cards", "POST", { count });
-              select(ids);
+              const created = await request("/cards", "POST", { count });
+              select(created.map(card => card._id));
               await refresh();
-              notify(ids.length + " blank card(s) created and selected.");
+              notify(created.length + " blank card(s) created and selected.");
             });
           }}
         >
@@ -81,12 +81,12 @@ export default function Cards({ run, busy, notify }) {
           <input
             className="check"
             type="checkbox"
-            aria-label={"Select " + card._id}
+            aria-label={"Select " + card.number}
             checked={selected.includes(card._id)}
             onChange={() => toggle(card._id)}
           />
           <a href={"/admin/cards/" + card._id}>
-            <strong>{card._id}</strong>
+            <strong>{card.number}</strong>
             <span>
               {card.shop
                 ? card.shop._id +

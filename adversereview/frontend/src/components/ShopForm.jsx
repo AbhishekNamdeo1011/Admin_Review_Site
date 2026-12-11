@@ -1,15 +1,24 @@
-import React from "react";
+import React, { useState } from "react";
 export default function ShopForm({
   shop = {},
   onSave,
   label = "Save shop",
   busy,
 }) {
+  const [error, setError] = useState("");
   return (
     <form
+      onInvalidCapture={(event) => {
+        const input = event.target;
+        if (input === event.currentTarget.querySelector(":invalid")) {
+          setError(input.labels[0].textContent.trim() + " — " + input.validationMessage);
+        }
+      }}
+      onInput={() => setError("")}
       onSubmit={(event) => {
         event.preventDefault();
-        onSave(Object.fromEntries(new FormData(event.currentTarget)));
+        setError("");
+        onSave(Object.fromEntries(new FormData(event.currentTarget)), setError);
       }}
     >
       {[
@@ -30,7 +39,8 @@ export default function ShopForm({
           />
         </label>
       ))}
-      <button disabled={busy}>{label}</button>
+      {error && <p className="notice" role="alert">{error}</p>}
+      <button type="submit" disabled={busy}>{busy ? "Saving…" : label}</button>
     </form>
   );
 }

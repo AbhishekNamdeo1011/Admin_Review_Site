@@ -4,7 +4,7 @@ Adverse Creation ke pre-printed Google review cards ka admin panel. QR aur NFC p
 
 ## Local setup
 
-1. Node 22.12+ aur local MongoDB chalao, ya Atlas mein database user banao aur apne computer ka IP allow karo.
+1. Node 22.12+ aur MongoDB Atlas ya local MongoDB replica set use karo. Atomic batch creation ke liye transactions chahiye. Atlas par apne computer ka IP allow karo.
 2. `backend` aur `frontend` folders mein alag-alag `npm ci` chalao. Naye setup ke liye `backend/.env.example` ko `backend/.env` mein copy karo. Database aur login settings backend mein rakho.
 3. `MONGODB_URI` mein database name bhi do, jaise `mongodb://127.0.0.1:27017/adverse_card_manager`. Atlas ke liye apna SRV connection string use karo.
 4. Backend folder mein `npm run hash` chalao. Hidden prompt mein password type karo aur output ko `ADMIN_PASSWORD_HASH` mein paste karo. `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` se `SESSION_SECRET` banao.
@@ -15,7 +15,7 @@ Adverse Creation ke pre-printed Google review cards ka admin panel. QR aur NFC p
 
 Cards → batch size (1–100) → Create batch. Naye cards selected milenge. Export ZIP mein har card ka SVG aur matching manifest.csv hai. QR ka white border preserve karo. Phone ki NFC-writing app mein matching NFC URL ko URL record ke roop mein likho. Card Setup mein single QR download, Copy NFC URL aur Test card bhi hain.
 
-Card select karo → existing shop choose karo ya Add new shop se details bharo → assignment save karo. Shop ka review link direct HTTPS Google link hona chahiye. Website alag admin reference hai. Unassign karne ke liye shop dropdown mein Unassigned save karo. Delete karne par printed card permanently band hota hai. Shop delete karne se pehle uske cards hatao ya reassign karo.
+Card select karo → existing shop choose karo ya Add new shop se details bharo → assignment save karo. Shop ka review link direct HTTPS Google link hona chahiye. Website alag admin reference hai. Unassign karne ke liye shop dropdown mein Unassigned save karo. Disable karne par number reserved rehta hai. Permanent delete se number free hota hai. Reuse hone par purana printed QR bhi nayi assignment kholega. Shop delete karne se pehle uske cards hatao ya reassign karo.
 
 ## Render par ek service
 
@@ -32,4 +32,4 @@ Render Free par 15 minute idle rehne se service sleep kar sakti hai. Agli reques
 
 ## Verification
 
-Local MongoDB running ho toh backend folder mein `npm test` chalao. Test ek random disposable local database aur temporary HTTP port use karta hai. Ismein SVG ko decode karke NFC URL se compare karna, ZIP, assignment, redirect change, disabled card, logout permissions aur health shamil hain. Physical NFC tap, real shop ka Google form aur custom-domain HTTPS deployment live setup par check karo.
+Frontend folder mein `npm run build` aur backend folder mein `npm test` chalao. Test installed Google Chrome aur ek temporary local MongoDB replica set use karta hai. `mongod` PATH par hona chahiye ya `MONGOD_BINARY` mein uska executable path do. Test apna database aur process banata hai, server restart karta hai aur Chrome mein edit, refresh aur delete check karta hai.

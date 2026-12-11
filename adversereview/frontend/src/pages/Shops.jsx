@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { request } from "./api";
-import ShopForm from "./ShopForm";
+import { request } from "../api/client";
+import ShopForm from "../components/ShopForm";
 export default function Shops({ id, run, busy, notify }) {
   const [shops, setShops] = useState([]),
     [shop, setShop] = useState(null),
@@ -24,22 +24,22 @@ export default function Shops({ id, run, busy, notify }) {
         {(id === "new" || shop) && (
           <section>
             <ShopForm
+              key={shop ? shop._id + shop.updatedAt : "new"}
               shop={shop || {}}
               label={id === "new" ? "Save shop" : "Update shop details"}
               busy={busy}
-              onSave={(fields) =>
+              onSave={(fields, showError) =>
                 run(async () => {
                   if (id === "new") {
                     const saved = await request("/shops", "POST", fields);
                     location.assign("/admin/shops/" + saved._id + "?created=1");
                   } else {
-                    await request(path, "PUT", fields);
-                    setShop(await request(path));
+                    setShop(await request(path, "PUT", fields));
                     notify(
                       "Shop saved. Assigned cards use the updated review link.",
                     );
                   }
-                })
+                }, showError)
               }
             />
           </section>
@@ -55,7 +55,7 @@ export default function Shops({ id, run, busy, notify }) {
             )}
             {shop.cards.map((c) => (
               <a className="row" key={c._id} href={"/admin/cards/" + c._id}>
-                {c._id} · {c.enabled ? "Active" : "Disabled"}
+                {c.number} · {c.enabled ? "Active" : "Disabled"}
               </a>
             ))}
             <p>
