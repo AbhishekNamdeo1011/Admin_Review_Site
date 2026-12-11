@@ -25,6 +25,7 @@ export default function Shops({ id, run, busy, notify }) {
           <section>
             <ShopForm
               shop={shop || {}}
+              label={id === "new" ? "Save shop" : "Update shop details"}
               busy={busy}
               onSave={(fields) =>
                 run(async () => {
@@ -49,6 +50,9 @@ export default function Shops({ id, run, busy, notify }) {
               <p role="status">Shop created.</p>
             )}
             <h2>Assigned cards</h2>
+            {shop.cards.length > 0 && (
+              <p>Updating the review link changes the destination for every card listed here.</p>
+            )}
             {shop.cards.map((c) => (
               <a className="row" key={c._id} href={"/admin/cards/" + c._id}>
                 {c._id} · {c.enabled ? "Active" : "Disabled"}

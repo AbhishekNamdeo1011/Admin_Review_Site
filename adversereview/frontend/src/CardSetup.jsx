@@ -38,6 +38,9 @@ export default function CardSetup({ id, run, busy, notify }) {
         <h1>{id}</h1>
         <em data-status={card.status}>{card.status}</em>
       </div>
+      {card.createdAt && (
+        <p>Card created <time dateTime={card.createdAt}>{new Date(card.createdAt).toLocaleString()}</time></p>
+      )}
       <section>
         <h2>Shop assignment</h2>
         {card.shop && (
@@ -45,6 +48,10 @@ export default function CardSetup({ id, run, busy, notify }) {
             {card.shop._id} · {card.shop.name}
             <br />
             {card.shop.address}
+            <br />
+            Google review link: <a href={card.shop.reviewUrl}>{card.shop.reviewUrl}</a>
+            <br />
+            <a href={"/admin/shops/" + card.shop._id}>Edit shop details and review link</a>
           </p>
         )}
         <div className="actions">
