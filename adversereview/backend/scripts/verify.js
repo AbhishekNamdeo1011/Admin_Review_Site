@@ -27,6 +27,7 @@ Object.assign(process.env, {
   NODE_ENV: "test",
   PORT: String(port),
   PUBLIC_BASE_URL: base,
+  ADMIN_FRONTEND_ORIGIN: "https://admin.example.test",
   ADMIN_PASSWORD_HASH: await bcrypt.hash(password, 10),
   SESSION_SECRET: randomUUID(),
 });
@@ -83,7 +84,8 @@ try {
     status: "ok",
   });
   log("public health");
-  const login = await expect("/api/login", "POST", { password }, 204);
+  const login = await call("/api/login", "POST", { password }, { Origin: process.env.ADMIN_FRONTEND_ORIGIN });
+  assert.equal(login.status, 204);
   cookie = login.headers.get("set-cookie").split(";")[0];
   assert.equal((await cards.findOne({ _id: "AC-0100" })).number, "AC-0100");
   assert.ok((await cards.indexes()).some(index => index.key.number === 1 && index.unique));

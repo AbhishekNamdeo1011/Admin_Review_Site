@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://admin-review-site.onrender.com/api/:path*" },
+    { "source": "/health", "destination": "https://admin-review-site.onrender.com/health" },
+    { "source": "/r/:cardNumber", "destination": "https://admin-review-site.onrender.com/r/:cardNumber" },
+    { "source": "/admin/:path*", "destination": "/index.html" }
+  ]
+}

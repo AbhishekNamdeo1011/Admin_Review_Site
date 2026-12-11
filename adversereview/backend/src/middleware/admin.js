@@ -5,6 +5,7 @@ import { fail } from "./errors.js";
 
 export function adminMiddleware(production) {
   const origins = new Set([process.env.PUBLIC_BASE_URL]);
+  if (process.env.ADMIN_FRONTEND_ORIGIN) origins.add(process.env.ADMIN_FRONTEND_ORIGIN);
   if (!production) origins.add("http://localhost:5173");
   function checkOrigin(req, res, next) {
     res.set("Cache-Control", "no-store");
